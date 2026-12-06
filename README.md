@@ -40,14 +40,17 @@ The connector runs on the OptiPacker server, so it needs no update. Claude tells
 - “Save this ROI scenario and give me its review link. I will decide about demand planning later.”
 - “Create this custom returnable box from my supplied specification, then compare packing this part in it.”
 - “Check whether our decision policy lets you adopt the recommended option. Adopt it only if every rule passes.”
+- “Compare a steel rack concept with a light unit concept for this project. Use only the values and sources that I give.”
 
 Claude recommends catalogue containers first. Custom container creation requires an organization administrator and supplied engineering facts. It creates a container record for packing, not a manufactured design. The connector lists accessible definitions; it does not track physical stock counts.
 
 STL transfer needs file/code tools and HTTPS access to the signed storage URL. Before saving, Claude asks for source units and measured part weight, shows material options, and requires a material and cost choice. Enter a part price or explicitly accept the shown raw-material estimate, which excludes manufacturing. Completion prepares the retained mesh for the website viewer and packing. The current limit is 4 MiB with closed geometry.
 
-An older connection needs renewed consent for `models:write`, `containers:write`, `projects:write` or `proposals:adopt`. Existing grants keep their original permissions. Refresh the connector's tools list after an upgrade, then start a new chat. Older chats can retain the earlier tool list.
+An older connection needs renewed consent for `models:write`, `containers:write`, `projects:write`, `proposals:adopt` or `concepts:write`. Existing grants keep their original permissions. Refresh the connector's tools list after an upgrade, then start a new chat. Older chats can retain the earlier tool list.
 
 ROI retrieval, comparison and financial images require optional `roi:read` consent. Saving requires `roi:write` and current project write access. Existing connections must reconnect to grant them. ROI comparisons reuse saved packing and consume no proposal run. What-if is a preview until explicitly saved. Unadopted options can be compared. An option needs an adoption before you save an operational ROI analysis. A member adopts on the website, or Claude adopts the recommended option with `proposals:adopt`. Demand planning remains a separate website action.
+
+Concept comparison needs the optional `concepts:write` consent, which also holds `roi:read` and `roi:write`. Claude saves the packing and the cost analysis of each concept, sets the roles and the reference concept, and reads the comparison. Planning data needs `projects:write`, and a new carrier needs an organization administrator. Each amount in an answer is in USD. The website comparison page shows the currency of your organization. A member confirms an open concept check on the website.
 
 Native PNG images are returned in tool results. In Claude web, expand the visualization tool result to open the image preview. A separate image attachment in the assistant's final answer depends on the client; the skill directs Claude to the tool preview when it has not created that attachment.
 

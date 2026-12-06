@@ -1,6 +1,6 @@
 ---
 name: optipacker
-description: Use connected OptiPacker MCP tools to import parts, compare packing alternatives and ROI, explore what-if scenarios, show packing and financial images, and save a chosen financial scenario. The tools also create draft projects, set production programmes, test cost ranges and adopt a recommended option inside the decision policy.
+description: Use connected OptiPacker MCP tools to import parts, compare packing alternatives and ROI, explore what-if scenarios, show packing and financial images, and save a chosen financial scenario. The tools also create draft projects, set production programmes, test cost ranges, compare packaging concepts and adopt a recommended option inside the decision policy.
 ---
 
 Use the connected OptiPacker server's advertised tools and input schemas. Tool availability depends on the deployed server, the member's organization role and consent scopes. An absent tool needs a connector upgrade or website handoff. Installing this skill grants no account access.
@@ -9,9 +9,9 @@ For unattended work or questions about changed sources, read [references/unatten
 
 ## Check the skill and connector versions
 
-This is skill version 0.13.0.
+This is skill version 0.14.0.
 
-1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.13.0"`.
+1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.14.0"`.
 2. Read `connector.skill.status` in the answer. If the answer has no `connector` block, the server is older. Skip the check.
 3. If the status is `update_available` or `not_reported`, tell the user once that skill version `latestVersion` exists. Then continue with the request.
 4. In Claude Code with a shell tool, offer to run the two commands of `updateSteps.claudeCode`. Run them only after the user agrees. Then ask the user to run `/reload-plugins`.
@@ -153,3 +153,23 @@ Name saved estimate, unknown and not-applicable categories. Empty cost-evidence 
 Each option of `get_proposal` can carry `voidFacts`, and `reviewBrief` of `prepare_proposal` can carry `baselineVoidFacts` for the baseline configuration. They hold `arrangementVoidPercentage` (parts only), `configurationVoidPercentage` (parts and inserts) and `voidBasis`. A baseline with a packaging classification also holds `article24OutcomeLabel`. Use these names as they are. A void figure is geometric: it does not establish Article 24 compliance. An Article 24 label that starts with "Indicative" is not a legal verdict, because the method of Article 24(2) is not adopted. An absent field means the fact is unavailable. Do not calculate a void yourself.
 
 Use the saved next-fact priority: engineering evidence, unknown costs, missing inputs, then bounded search. This is a fixed priority, not a value-of-information calculation. Ask for real evidence before using replacementRate or washCostPerUnit sensitivity. Invent no ranges. Keep bulk capacity an estimate and arranged geometry separate from transport, restraint, damage, ESD or cleanliness compliance.
+
+## Compare packaging concepts
+
+Use this flow when the member asks to compare packaging concepts of one project. An example is a special load carrier against a light unit with an unloading device. A concept is one packing configuration and its cost analysis. Read [references/concept-workflow.md](references/concept-workflow.md) before the first concept call. It holds the input of each step and an example case.
+
+The concept tools are `set_concept_planning`, `save_packaging_concept`, `save_concept_analysis`, `set_concept_comparison` and `get_concept_comparison`. `save_packaging_concept`, `save_concept_analysis` and `set_concept_comparison` need `concepts:write` consent. A connection with `concepts:write` also holds `roi:read` and `roi:write`. If a concept tool is absent, name the missing permission and give `connection.reconnectSteps`. No concept tool uses an allowance run, and no concept tool writes a demand plan or an order.
+
+1. Call `get_project_context` first. Call `set_concept_planning` before the first concept.
+2. For each concept, do these steps in this order: select or create the container, call `save_packaging_concept` with `dryRun: true`, show the packing and the effects, and get the agreement of the member. Then save with the same input and no `dryRun`, and call `save_concept_analysis`.
+3. Save the analysis of a concept before the packing of the next concept. The next packing save archives the configuration, and `save_concept_analysis` refuses an archived configuration.
+4. Never invent a fill quantity, a price, a tare, a stack factor or cycle days. Ask the member for each value and its source.
+5. A `confirm` status of a concept check is not a pass. Give the member `reviewUrl` of `save_concept_analysis`. A member confirms the check in the "Concept checks" panel of the ROI page of the project.
+6. Each amount of an answer is in USD. Tell the member so. The website shows the currency of the organization.
+7. After the last analysis, call `set_concept_comparison`, then `get_concept_comparison`. If the member asks for a report, call `create_report` with kind `concept`.
+8. `create_container` needs the organization administrator role. If the tool is absent, ask an administrator to create the carrier, or use a library container with `carrier` from `list_containers`.
+9. `set_concept_planning` needs the scope `projects:write`. If the tool is absent, ask the member to connect again with `projects:write` ticked, or to enter the planning data on the website.
+10. A lid needs a price or the mark that the pallet price includes it (`priceIncludedIn: 'pallet'`). Ask the member which one applies.
+11. If a save answers `replacement_review_required`, give `reviewUrl` to the member. Do not try the save again with other inputs.
+
+Show the figures of the answers as they are. Do not calculate a figure yourself, and do not explain how the server calculates a figure.
