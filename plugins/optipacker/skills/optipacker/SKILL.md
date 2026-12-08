@@ -1,6 +1,6 @@
 ---
 name: optipacker
-description: Use connected OptiPacker MCP tools to import parts, compare packing alternatives and ROI, explore what-if scenarios, show packing and financial images, and save a chosen financial scenario. The tools also create draft projects, set production programmes, test cost ranges, compare packaging concepts and adopt a recommended option inside the decision policy.
+description: Use connected OptiPacker MCP tools to import parts, compare packing alternatives and ROI, explore what-if scenarios, show packing and financial images, and save a chosen financial scenario. The tools also create draft projects, set production programmes, test cost ranges, compare packaging concepts, plan shipments of kits into shippers and adopt a recommended option inside the decision policy.
 ---
 
 Use the connected OptiPacker server's advertised tools and input schemas. Tool availability depends on the deployed server, the member's organization role and consent scopes. An absent tool needs a connector upgrade or website handoff. Installing this skill grants no account access.
@@ -9,9 +9,9 @@ For unattended work or questions about changed sources, read [references/unatten
 
 ## Check the skill and connector versions
 
-This is skill version 0.14.0.
+This is skill version 0.15.0.
 
-1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.14.0"`.
+1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.15.0"`.
 2. Read `connector.skill.status` in the answer. If the answer has no `connector` block, the server is older. Skip the check.
 3. If the status is `update_available` or `not_reported`, tell the user once that skill version `latestVersion` exists. Then continue with the request.
 4. In Claude Code with a shell tool, offer to run the two commands of `updateSteps.claudeCode`. Run them only after the user agrees. Then ask the user to run `/reload-plugins`.
@@ -173,3 +173,15 @@ The concept tools are `set_concept_planning`, `save_packaging_concept`, `save_co
 11. If a save answers `replacement_review_required`, give `reviewUrl` to the member. Do not try the save again with other inputs.
 
 Show the figures of the answers as they are. Do not calculate a figure yourself, and do not explain how the server calculates a figure.
+
+## Shipment planning
+
+Use this flow when the user gives a shipment request (an Excel file, a PDF or email text) and asks for a packing plan of kits into shippers. Read [references/shipment-workflow.md](references/shipment-workflow.md) before the first shipment call. It holds the steps, the input of each tool, the warning and alert codes and the refusals.
+
+The shipment tools are `list_shippers`, `list_kits`, `upsert_kits`, `plan_shipment`, `compare_shipment_scenarios` and `get_shipment_plan`. They need the scope `shipments:write`, and the organization must have shipment planning on. If a tool answers `shipment_planning_not_enabled`, tell the user that an OptiPacker system admin turns the feature on. If a tool answers `shipment_capability_denied`, name the missing capability and stop. No shipment project is needed, and no shipment tool uses an allowance run.
+
+1. Never invent a kit dimension, a weight or a temperature class. Ask the user, and confirm new kit data before `upsert_kits`.
+2. Use mode `simulation` unless the user asks for an invoiced plan.
+3. Copy each figure from the answer. Do not calculate a fill rate, a weight, a cost, a difference or a ranking.
+4. Give `planId`, `revision`, `fingerprint` and the links of each plan.
+5. No tool confirms a plan or sends it to another system. A member confirms a plan on the plan page.
