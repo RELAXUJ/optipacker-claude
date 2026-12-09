@@ -9,9 +9,9 @@ For unattended work or questions about changed sources, read [references/unatten
 
 ## Check the skill and connector versions
 
-This is skill version 0.15.0.
+This is skill version 0.16.0.
 
-1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.15.0"`.
+1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.16.0"`.
 2. Read `connector.skill.status` in the answer. If the answer has no `connector` block, the server is older. Skip the check.
 3. If the status is `update_available` or `not_reported`, tell the user once that skill version `latestVersion` exists. Then continue with the request.
 4. In Claude Code with a shell tool, offer to run the two commands of `updateSteps.claudeCode`. Run them only after the user agrees. Then ask the user to run `/reload-plugins`.
