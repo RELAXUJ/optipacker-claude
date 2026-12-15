@@ -11,7 +11,7 @@ Read the live `prepare_proposal` input schema and the prepared `reviewBrief`. Th
 
 Columns run across the tray width. Rows run along the tray length.
 
-For a top-open tray, cavity depth plus floor thickness must equal outer height. Cavities need positive horizontal clearance around the oriented part. The loaded pitch must accommodate the tray height and any specified support or engagement. The cavity grid and edge margins must fit the outer envelope, and that envelope must preserve the reviewed container clearances. These facts come from the supplied design; increasing an air gap does not create a tray.
+For a top-open tray, cavity depth plus floor thickness cannot exceed outer height. A rim or stacking ribs can make the tray higher. Cavities need positive horizontal clearance around the oriented part. Nested trays can have a loaded pitch below the outer height. The loaded pitch must clear the floor and the seated part of the tray below. The cavity grid and edge margins must fit the outer envelope, and that envelope must preserve the reviewed container clearances. These facts come from the supplied design; increasing an air gap does not create a tray.
 
 For parts that must not touch, request a physical protective design. Air gaps alone do not establish protection. Show tray outer and cavity geometry, cavity count, loaded pitch, empty mass and unit-price source with the comparison. Do not substitute a plastic operating benchmark for a recorded steel container. Enter steel operating values when the library has no supported estimate; absent costs stay unknown.
 

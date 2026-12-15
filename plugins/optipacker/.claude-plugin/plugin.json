@@ -1,7 +1,7 @@
 {
   "name": "optipacker",
-  "version": "0.16.0",
-  "description": "Compare packing and ROI, explore what-if scenarios, view charts, save financial scenarios and plan kit shipments in OptiPacker.",
+  "version": "0.17.0",
+  "description": "Compare packing and ROI, explore what-if scenarios, view charts, save financial scenarios, compare returnable with one-way packaging and plan kit shipments in OptiPacker.",
   "author": {
     "name": "OptiPacker",
     "url": "https://optipacker.com"

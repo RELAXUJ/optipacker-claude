@@ -1,6 +1,6 @@
 ---
 name: optipacker
-description: Use connected OptiPacker MCP tools to import parts, compare packing alternatives and ROI, explore what-if scenarios, show packing and financial images, and save a chosen financial scenario. The tools also create draft projects, set production programmes, test cost ranges, compare packaging concepts, plan shipments of kits into shippers and adopt a recommended option inside the decision policy.
+description: Use connected OptiPacker MCP tools to import parts, compare packing alternatives and ROI, explore what-if scenarios, show packing and financial images, and save a chosen financial scenario. The tools also create draft projects, set production programmes, test cost ranges, compare packaging concepts, compare returnable packaging with one-way packaging, plan shipments of kits into shippers and adopt a recommended option inside the decision policy.
 ---
 
 Use the connected OptiPacker server's advertised tools and input schemas. Tool availability depends on the deployed server, the member's organization role and consent scopes. An absent tool needs a connector upgrade or website handoff. Installing this skill grants no account access.
@@ -9,9 +9,9 @@ For unattended work or questions about changed sources, read [references/unatten
 
 ## Check the skill and connector versions
 
-This is skill version 0.16.0.
+This is skill version 0.17.0.
 
-1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.16.0"`.
+1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.17.0"`.
 2. Read `connector.skill.status` in the answer. If the answer has no `connector` block, the server is older. Skip the check.
 3. If the status is `update_available` or `not_reported`, tell the user once that skill version `latestVersion` exists. Then continue with the request.
 4. In Claude Code with a shell tool, offer to run the two commands of `updateSteps.claudeCode`. Run them only after the user agrees. Then ask the user to run `/reload-plugins`.
@@ -173,6 +173,19 @@ The concept tools are `set_concept_planning`, `save_packaging_concept`, `save_co
 11. If a save answers `replacement_review_required`, give `reviewUrl` to the member. Do not try the save again with other inputs.
 
 Show the figures of the answers as they are. Do not calculate a figure yourself, and do not explain how the server calculates a figure.
+
+## Compare with one-way packaging
+
+Use this flow when the member asks whether a returnable concept pays off against single-use packaging. Read [references/oneway-workflow.md](references/oneway-workflow.md) before the first one-way call. It holds the steps, the default levels, the comparability rules, the fix targets and the refusals.
+
+The reads are `get_cost_defaults`, `get_oneway_comparison`, `get_oneway_suggestions` and `preview_oneway_what_if`. The writes are `set_project_cost_values`, `save_oneway_reference`, `link_oneway_reference`, `set_organization_cost_defaults` and `approve_library_price`. If a tool answers `oneway_comparison_not_enabled`, tell the member that an OptiPacker system admin turns the comparison on, and stop. If a tool answers `role_required`, name the role and stop.
+
+1. Read `get_oneway_comparison` first. Find the reference by `get_oneway_suggestions` or by the values of the member.
+2. Call `save_oneway_reference` with `dryRun: true` first. Tell the member the parts per container. Save only after the member agrees.
+3. A missing value leaves its cost open. It is not zero. Ask the member for each value and its source.
+4. Preview a What If value with `preview_oneway_what_if`. Apply it only after the member asks.
+5. Call `set_organization_cost_defaults` with `dryRun: true` first. Tell the member the affected projects, and save only after a confirmation.
+6. Approve a price only after the member says yes to the shown amount, currency, source and first day. Never enter a price.
 
 ## Shipment planning
 
