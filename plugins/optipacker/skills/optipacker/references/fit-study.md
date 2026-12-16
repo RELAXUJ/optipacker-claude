@@ -40,7 +40,7 @@ The answer holds `configId`, `partsPerContainer`, `arrangement`, `boxGridPartsPe
 After a save, call `create_report` or `get_visualization` with kind `configuration` and the `configId`.
 
 - `view` is `isometric` (default), `top`, `front` or `side`.
-- The image draws the part meshes at the saved poses. If a mesh cannot be drawn, it draws placement envelopes. Read `imageBasis` and `basisReason` of `get_visualization`, or the caption in `qualifications` of `create_report`. Tell the member which basis the image uses.
+- The image draws the part meshes at the saved poses. This holds for a box grid, a nested, a stacked and a composite layout of at most 500 parts. If a mesh cannot be drawn, it draws placement envelopes. Read `imageBasis` and `basisReason` of `get_visualization`, or the caption in `qualifications` of `create_report`. Tell the member which basis the image uses. With envelopes, quote `basisReason`: it names the missing fact, for example a part without a retained file.
 - `create_report` takes optional `sections`: website report section ids. An unknown id gives `invalid_request` that lists the valid ids. Without `sections`, the report holds the website sections.
 - Tell the member each section of `sectionsOmitted` and its reason. The report holds no ROI figures and no container cost, and it is in English only.
 - The PDF link lives 15 minutes. Call the tool again for a new link.
