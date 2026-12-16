@@ -33,6 +33,7 @@ The connector runs on the OptiPacker server, so it needs no update. Claude tells
 
 - “Which returnable containers can I use for this project? Show internal dimensions, payload limits and prices.”
 - “Save this STL in my selected project. The source units are mm and the measured part weight is 120 g.”
+- “How many of this part fit in this carton? Parts may touch the walls and each other. Save the best fit and make a report.”
 - “Recommend a returnable container for this part, run the packing comparison, and explain why.”
 - “Compare the recommended packing with the current saved configuration.”
 - “Compare the ROI of these packing options before I choose one, and show the cashflow chart.”
@@ -44,9 +45,11 @@ The connector runs on the OptiPacker server, so it needs no update. Claude tells
 
 Claude recommends catalogue containers first. Custom container creation requires an organization administrator and supplied engineering facts. It creates a container record for packing, not a manufactured design. The connector lists accessible definitions; it does not track physical stock counts.
 
-STL transfer needs file/code tools and HTTPS access to the signed storage URL. Before saving, Claude asks for source units and measured part weight, shows material options, and requires a material and cost choice. Enter a part price or explicitly accept the shown raw-material estimate, which excludes manufacturing. Completion prepares the retained mesh for the website viewer and packing. The current limit is 4 MiB with closed geometry.
+STL transfer needs file/code tools and HTTPS access to the signed storage URL. Before saving, Claude asks for source units and measured part weight, shows material options, and requires a material and cost choice. Enter a part price or explicitly accept the shown raw-material estimate, which excludes manufacturing. Completion prepares the retained mesh for the website viewer and packing. The current limit is 4 MiB. The import removes exact duplicate faces. A mesh that fails the closed-geometry check is still saved, but column stacking is not available for it.
 
-An older connection needs renewed consent for `models:write`, `containers:write`, `projects:write`, `proposals:adopt` or `concepts:write`. Existing grants keep their original permissions. Refresh the connector's tools list after an upgrade, then start a new chat. Older chats can retain the earlier tool list.
+A fit test gives the count of one part in one container with no programme, cost scope, engineering check or proposal run. Saving a fit as a packaging configuration needs the optional `configurations:write` consent. Claude asks you before a save replaces the active configuration of the project.
+
+An older connection needs renewed consent for `models:write`, `containers:write`, `projects:write`, `proposals:adopt`, `concepts:write` or `configurations:write`. Existing grants keep their original permissions. Refresh the connector's tools list after an upgrade, then start a new chat. Older chats can retain the earlier tool list.
 
 ROI retrieval, comparison and financial images require optional `roi:read` consent. Saving requires `roi:write` and current project write access. Existing connections must reconnect to grant them. ROI comparisons reuse saved packing and consume no proposal run. What-if is a preview until explicitly saved. Unadopted options can be compared. An option needs an adoption before you save an operational ROI analysis. A member adopts on the website, or Claude adopts the recommended option with `proposals:adopt`. Demand planning remains a separate website action.
 

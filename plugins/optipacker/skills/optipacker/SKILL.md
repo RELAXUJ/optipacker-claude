@@ -1,6 +1,6 @@
 ---
 name: optipacker
-description: Use connected OptiPacker MCP tools to import parts, compare packing alternatives and ROI, explore what-if scenarios, show packing and financial images, and save a chosen financial scenario. The tools also create draft projects, set production programmes, test cost ranges, compare packaging concepts, compare returnable packaging with one-way packaging, plan shipments of kits into shippers and adopt a recommended option inside the decision policy.
+description: Use connected OptiPacker MCP tools to import parts, test how many parts fit a container, save a fit as a packaging configuration, compare packing alternatives and ROI, explore what-if scenarios, show packing and financial images, and save a chosen financial scenario. The tools also create draft projects, set production programmes, test cost ranges, compare packaging concepts, compare returnable packaging with one-way packaging, plan shipments of kits into shippers and adopt a recommended option inside the decision policy.
 ---
 
 Use the connected OptiPacker server's advertised tools and input schemas. Tool availability depends on the deployed server, the member's organization role and consent scopes. An absent tool needs a connector upgrade or website handoff. Installing this skill grants no account access.
@@ -9,9 +9,9 @@ For unattended work or questions about changed sources, read [references/unatten
 
 ## Check the skill and connector versions
 
-This is skill version 0.17.0.
+This is skill version 0.18.0.
 
-1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.17.0"`.
+1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.18.0"`.
 2. Read `connector.skill.status` in the answer. If the answer has no `connector` block, the server is older. Skip the check.
 3. If the status is `update_available` or `not_reported`, tell the user once that skill version `latestVersion` exists. Then continue with the request.
 4. In Claude Code with a shell tool, offer to run the two commands of `updateSteps.claudeCode`. Run them only after the user agrees. Then ask the user to run `/reload-plugins`.
@@ -66,11 +66,21 @@ For a requested custom box, read [references/custom-container.md](references/cus
 
 When the member asks to save an attached STL in OptiPacker, read [references/stl-upload.md](references/stl-upload.md). Before saving, require source units, measured part weight, a material chosen from `list_materials`, and a part-cost decision. Offer an entered part price or a displayed raw-material estimate for explicit acceptance. Explain that the estimate excludes manufacturing. Ask for missing choices together; never fill them from a filename or assume zero.
 
-Use `prepare_stl_upload`, a signed PUT transfer of the unchanged attachment bytes, then `complete_stl_upload`. Completion prepares the retained mesh for the website and packing. Check its mesh status before claiming the part is ready. Use the final returned model ID and revision in preparation.
+Use `prepare_stl_upload`, a signed PUT transfer of the unchanged attachment bytes, then `complete_stl_upload`. Completion prepares the retained mesh for the website and packing. Check its mesh status before claiming the part is ready. Use the final returned model ID and revision in preparation. If the answer holds `repair` or `geometryNotice`, tell the member as the reference says.
 
 ## Create a part from its size
 
 When the member gives the outer size of a part and has no STL, call `create_box_part`. It saves a solid rectangular part, as the website shape selection does. Ask for length, width and height in mm, the measured weight, a material chosen from `list_materials` and a part-cost decision, as for an STL. Tell the member that packing uses the box, so a tube or a profile is packed as its outer box. Use the returned model ID and revision in preparation. Never invent a size, weight, material or price.
+
+## Test a fit and save it
+
+Use `test_fit` when the member asks how many pieces of one part fit one container. Read [references/fit-study.md](references/fit-study.md) before the first fit call. The call needs `projectId`, `modelId` and `containerId`. It needs no programme, cost scope, engineering check or allowance run, and it saves nothing. Each connection can make 5 calls in each minute.
+
+1. Report `partsPerContainer` with `capacityBasis`, and name the `arrangement`. If the arrangement is not `box_grid`, also give `boxGridPartsPerContainer`.
+2. Call a count nested only if `shapeAware.status` is `applied`. For another status, quote `shapeAware.reason`.
+3. To keep a result, call `save_fit_configuration` with the same inputs, `expectedPartsPerContainer` and a new `idempotencyKey`. It needs `configurations:write` and `proposals:run`.
+4. A project has one active configuration. Ask the member before you send `replaceActive: true`, and name the configuration that the save archives.
+5. After a save, call `create_report` or `get_visualization` with kind `configuration` and the `configId`.
 
 ## Prepare, confirm and run
 
@@ -79,6 +89,10 @@ Each successful preparation saves a fresh quote and may notify the member about 
 Call `prepare_proposal` with project and part IDs, explicit container scope, requirements, exclusions and optional baseline ID from project context. An option ID is not a baseline ID.
 
 For custom loop days, clearances, rotations, costs or supplied protective trays, use the advertised `overrides` schema. Read [references/run-overrides.md](references/run-overrides.md) when those inputs are requested. Without explicit overrides, preparation builds fresh defaults. Editing an unsaved website form and preparing again does not carry those settings into MCP. Complete unsupported settings on the website.
+
+For a part with an uploaded source file, `prepare_proposal` turns the shape-aware pass on by default. A `create_box_part` part gets no pass. The run-overrides reference says how to control the pass with `overrides.settings.shapeAware`.
+
+If a preparation had wrong inputs, call `withdraw_quote` with its `quoteId` and an optional `reason`. Also use it when the member drops a prepared proposal. It withdraws only a waiting quote of this connection's member, and it cannot confirm checks. After the withdrawal, prepare a corrected quote. `checks_decided` means that the checks are already confirmed or declined. `quote_expired` means that the quote has expired.
 
 For a protective tray, obtain outer and cavity dimensions, rows and columns, wall/edge/floor dimensions, loaded pitch, empty mass, unit price, returnability, replacement rate and evidence. Label agreed test assumptions. Read `reviewBrief.protectedTrays` to the member before confirming. Air gaps alone do not establish protection. Supplied trays remain engineering pending.
 
@@ -93,6 +107,8 @@ Preparation, discovery and asset imports use no allowance run. A completed propo
 ## Explain the result
 
 Lead with the saved outcome and its website review link. For each shown option include capacity, capacity basis, programme cost, known cost coverage and unresolved engineering work. Label bulk capacity as an estimate every time it appears in the main comparison. Keep saved estimate flags visible in the table or adjacent sentence. Name a library source only when the saved evidence identifies it.
+
+Read `arrangement` of an option before you describe its count. The fit-study reference, section "Read a proposal count", gives the rules. `appliedGaps` states the gaps in mm that the run applied. A gap of 0 mm is valid and means that the parts touch.
 
 For protective trays, show the recorded geometry, cavity count, loaded pitch, empty mass and unit-price source. Keep engineering review pending visible through scenario comparison and saved ROI. Use entered operating values for recorded equipment outside supported benchmark families, such as returnable steel. Missing operating costs stay unknown.
 
@@ -136,9 +152,9 @@ Use sparse what-if assumptions to answer a question such as lower demand or high
 
 When useful, call `get_visualization` for an ROI comparison chart or stored part placement bounds. The native PNG is delivered in the tool result. In Claude web, tell the member to expand that tool result to view it. Use "attached" or "below" only when you have created a separate message attachment. Include the accessible figures and review link.
 
-Explain an unavailable image from its returned reason. The packing image shows part position bounds; tray bodies, cavities and part meshes are not drawn. Keep engineering pending visible beside a protective tray image. Bulk estimates have no invented placements.
+Explain an unavailable image from its returned reason. The packing image shows part position bounds; tray bodies, cavities and part meshes are not drawn. For a saved packaging configuration, use kind `configuration` with `configId`. It draws the part meshes, and its `imageBasis` says when it draws envelopes instead. Keep engineering pending visible beside a protective tray image. Bulk estimates have no invented placements.
 
-When the member asks for a report to send to a customer or a manager, call `create_report`. Use `kind: packing` with the `proposalId`, `revision` and `candidateId` of the option, or `kind: roi` with one scenario in the form of `compare_roi_scenarios`. Show the returned Markdown and the image in your reply. Give the PDF as a link with its file name. Do not retype or round the figures; the Markdown repeats the PDF. State each qualification next to the figures, for example "not adopted" or "engineering review pending". The link expires after 15 minutes. If the member needs the link later, call the tool again. When `structuredContent.reason` is present, tell the member that the PDF has the full report.
+When the member asks for a report to send to a customer or a manager, call `create_report`. Use `kind: packing` with the `proposalId`, `revision` and `candidateId` of the option, or `kind: roi` with one scenario in the form of `compare_roi_scenarios`. For a saved packaging configuration, use `kind: configuration` as the fit-study reference says. Show the returned Markdown and the image in your reply. Give the PDF as a link with its file name. Do not retype or round the figures; the Markdown repeats the PDF. State each qualification next to the figures, for example "not adopted" or "engineering review pending". The link expires after 15 minutes. If the member needs the link later, call the tool again. When `structuredContent.reason` is present, tell the member that the PDF has the full report.
 
 After the comparison, offer the actions that the response makes available: keep exploring, review on the website, explicitly save the named ROI scenario, or continue to demand planning. Call `save_roi_scenario` only when the member asks to save. Reuse its idempotency key after an uncertain response. Return the saved analysis link.
 
