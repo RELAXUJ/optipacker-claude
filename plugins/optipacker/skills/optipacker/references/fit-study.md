@@ -8,7 +8,7 @@ Use `test_fit` when the member asks how many pieces of one part fit one containe
 
 - `settings`: without it, the run uses the default gaps of a proposal and allows no rotation. To change a gap or a rotation, send all five keys: `gapConfiguration`, `initialOrientation`, `rotationConstraints`, `useCustomGaps` and `layerDistributionMode`. A gap of 0 mm is valid. Ask the member for each value. Do not invent a value.
 - `shapeAware`: on by default (`enabled` true, `columnStacking` true, `repacking` `corners`). `repacking` `corners`, `headroom` or `corners-and-headroom` fills the rest space. Send `repacking: "off"` for no repacking. Send `enabled: false` for the box grid only. The pass needs `layerDistributionMode` `stable`.
-- `weight`: by default the run enforces the container weight limit and does not count the container weight. The answer states the applied policy in `weightPolicy`.
+- `weight`: `enforceWeightLimit` is `true` by default, so the run applies the weight limit of the container. The limit counts the content: the parts and the protection, without the container. Do not send `includeContainerWeight`. It has no effect. A call that sends `true` gets `weightPolicyNote`, which states the rule. The answer states the applied policy in `weightPolicy`.
 
 Report the answer as follows:
 
@@ -16,11 +16,33 @@ Report the answer as follows:
 2. If the arrangement is not `box_grid`, also give `boxGridPartsPerContainer`.
 3. If `shapeAware.status` is `not_admitted` or `no_retained_source`, the count is the box grid. Give `shapeAware.reason`. For each other status except `applied`, quote `shapeAware.reason` too.
 4. `search_limit` means that the search stopped at its limit. The answer holds the best arrangement that it found.
-5. If `mass.weightLimited` is true, the container weight limit sets the count. Say so.
+5. If `mass.weightLimited` is true, the container weight limit sets the count. Say so. `mass` holds the mass of the parts and the limit of the content. The full container is heavier. A gross mass limit of the project counts the full container, and `test_fit` does not check it.
 6. `fits: false` with `partsPerContainer` 0 means that no piece fits with these settings.
-7. State `appliedGaps` and `weightPolicy` when the member asked for gaps or a weight rule.
+7. State `appliedGaps` and `weightPolicy` when the member asked for gaps or a weight rule. If the answer holds `weightPolicyNote`, give it to the member.
+8. If the answer holds `suggestions`, give them to the member as "Give the load unit suggestions" says.
 
 `source_incomplete` means that the part has no usable size, volume or weight. `field` names the source. Ask the member to complete the part on the website. A part outside the project and a container that the connection cannot read give `not_found`.
+
+## Give the load unit suggestions
+
+`test_fit` and `get_proposal` can answer `suggestions`. A suggestion is no limit and changes nothing. The member decides.
+
+| `kind` | Tool | Meaning | `change` |
+|---|---|---|---|
+| `lower_container` | `test_fit` | A lower container with the same footprint takes the one layer of parts. | `containerId` |
+| `lid_clearance` | `test_fit` | The lid of a VDA 4500 container needs free height above the parts. | `topClearanceMm` |
+| `rack_layers` | `get_proposal` | Fewer container layers, so that the load unit goes into the rack opening. | `containerLayers` |
+| `stack_height_layers` | `get_proposal` | Fewer container layers, so that the container stack stays within the stacking height of the container. | `containerLayers` |
+| `truck_layers` | `get_proposal` | Fewer container layers, so that two pallets go on top of each other and a truck takes more containers. | `containerLayers` |
+
+1. Give the member `text` and `effects`. `effects` holds the calculated result before and after the change.
+2. Name each entry of `basis` with the source "Assumption of OptiPacker", and ask the member for the real value. `confidence` `low` means that a value of `basis` is such an assumption or is not confirmed.
+3. To use a suggestion of `test_fit`, call `test_fit` again. Send `change.containerId` as `containerId`, or `change.topClearanceMm` as `settings.gapConfiguration.topClearance` with all five settings keys.
+4. A suggestion of `get_proposal` belongs to the option of `optionId`. No tool sets the layers. The member sets them in the pallet step on the website.
+5. For `stack_height_layers`, the stacking height is the height of the whole container stack on one pallet, without the pallet and the lid. It does not limit pallets on pallets.
+6. The rack opening and the stacking height can both ask for fewer layers. The answer then holds only the kind with the lower layer count.
+7. `get_proposal` gives no `lower_container` and no `lid_clearance`. Call `test_fit` with the container of the option for them.
+8. An absent `suggestions` key does not prove that the load unit is correct. A slow fit or an unreadable record also gives no suggestion.
 
 ## Save a fit
 

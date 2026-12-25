@@ -1,6 +1,6 @@
 {
   "name": "optipacker",
-  "version": "0.18.1",
+  "version": "0.18.2",
   "description": "Test part fits, save fit configurations, compare packing and ROI, explore what-if scenarios, view charts, save financial scenarios, compare returnable with one-way packaging and plan kit shipments in OptiPacker.",
   "author": {
     "name": "OptiPacker",

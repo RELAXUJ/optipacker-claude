@@ -41,7 +41,7 @@ Never invent a fill quantity, a price, a tare, a stack factor or cycle days. Ask
 - Each amount of an answer is in USD, in a key that ends with `Usd`. Tell the member so. The website shows the currency of the organization, so its figures differ from the USD figures.
 - A concept check has the status `pass`, `fail` or `confirm`. A `confirm` status is not a pass. Give the member `reviewUrl` of `save_concept_analysis`. A member confirms the check in the "Concept checks" panel of the ROI page of the project.
 - A failed check removes the equipment rows of the concept. `excludedDeviceRows` names them.
-- `analysisState` of a column is `current`, `outdated`, `stale` or `missing`. Name each state other than `current` to the member.
+- `analysisState` of a column is `current`, `outdated`, `stale`, `missing` or `unreadable`. Name each state other than `current` to the member. `missing`: no analysis is saved. `unreadable`: an analysis is saved, but the server cannot read it, and the column has no cost. Do not tell the member that the concept has no analysis. Save the analysis again, or ask the member to save it.
 - Show the figures of the answer as they are. Do not calculate a figure yourself, and do not explain how the server calculates a figure.
 
 ## Refusals

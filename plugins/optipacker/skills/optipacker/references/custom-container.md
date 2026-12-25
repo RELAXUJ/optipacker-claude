@@ -1,6 +1,6 @@
 # Custom returnable container
 
-Use a catalogue recommendation first. If the member requests a custom definition, get the target project, name, internal and external dimensions in mm, wall thickness in mm, tare weight in g, maximum part payload in g, returnability and specification evidence. Ask for an optional unit price when known. For the material, call `list_materials` with `use: container` and let the member choose; pass its `materialId`. A `materialName` alone leaves the material empty in the website container form. Do not invent a payload rating from dimensions or material.
+Use a catalogue recommendation first. If the member requests a custom definition, get the target project, name, internal and external dimensions in mm, wall thickness in mm, tare weight in g, maximum payload in g, returnability and specification evidence. The payload `maxPayloadG` counts the content: the parts and the protection, without the box. If the supplier states a limit for the full box, pass that value as `maxGrossWeightG`. A run applies the lower limit. Ask for an optional unit price when known. For the material, call `list_materials` with `use: container` and let the member choose; pass its `materialId`. A `materialName` alone leaves the material empty in the website container form. Do not invent a payload rating from dimensions or material.
 
 ## Price and supplier
 

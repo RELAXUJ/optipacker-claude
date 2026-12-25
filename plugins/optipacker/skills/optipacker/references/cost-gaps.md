@@ -24,12 +24,26 @@ Never fill a value, a zero or an exclusion yourself. Never derive the cost of on
 | `not_applicable`, `overrides.costOptions.coverage` | A reason why the cost does not apply. | An entry `{category, status: "not-applicable", evidence}`. Without `materialId`, it covers each item without a recorded or library value. With a value of `materialIds`, it covers that container only. |
 | `accept_gap` | The member's acceptance. | No input. |
 
-`overrides.materialAssumptions` replaces the default roles. Copy the `container` and `pallet` entries of `reviewBrief.materialAssumptions` into the array, then add the `insert` entry. Otherwise the container and pallet lose their library estimates.
+`overrides.materialAssumptions` replaces the default roles. Copy the `container` and `pallet` entries of `reviewBrief.materialAssumptions` into the array, then add the `insert` entry. Otherwise the container and pallet lose their library estimates, and the container loses its default washing cost.
+
+## The washing cost of a container
+
+The washing cost of a small plastic load carrier or Euro container comes from the cost defaults. The library holds no washing cost.
+
+- The default has two values: the cost of one wash (`washCostPerWash`) and the number of trips between two washes (`washIntervalTrips`). The system default is EUR 0.50 for one wash and one wash for each 2 trips.
+- Each value comes from the project, then from the organization, then from the system default. An organization without the one-way comparison gets the system default. A saved operating record of the organization for the same container comes before the default.
+- Read `washDefault.evidence` in the `container` entry of `reviewBrief.materialAssumptions`. It names the level, both values and the source. Give it to the member and call it an estimate.
+- To use a washing cost of the member for one run, enter `washCostPerUnit` in USD in the `values` of the `container` entry, with `evidence`. Ask the member how often the container is washed, and enter `washIntervalTrips`. Without `washIntervalTrips`, an entered cost applies to each trip.
+- If the organization has the one-way comparison, the member can change the default on the website or with the cost default tools of [oneway-workflow.md](oneway-workflow.md). Prepare the proposal again after the change. A prepared quote keeps its values.
+- `washDefault` is no input. The server replaces a copied value with the current default.
+- If no exchange rate converts the default to USD, the washing is in `costGaps.unknown`. Ask the member for the cost of one wash in USD.
+- Another returnable container, for example a plastic pallet box, has no default washing cost. Without a saved operating record, its washing is in `costGaps.unknown`.
+- A saved proposal and a saved ROI analysis keep their washing values. A result that was saved before 2026-12-25 can hold another washing cost than a new run. Say so when you compare them.
 
 ## Read the forecast
 
-- `estimates` lists container and pallet costs from the operating library. Call them estimates.
-- The same cost type can be an estimate for one item and unknown for another item. For example, the container washing is a library estimate and the blister washing is unknown. Name the item each time.
+- `estimates` lists the container and pallet costs that the run estimates. The washing comes from the cost defaults, and the other costs come from the operating library. Call them estimates.
+- The same cost type can be an estimate for one item and unknown for another item. For example, the container washing is an estimate from the cost defaults and the blister washing is unknown. Name the item each time.
 - `condition: returnable_blister`: the gap applies if the fitted catalogue blister is returnable.
 - `condition: blister_with_unpriced_charge`: a catalogue tooling charge has no price. Only acceptance closes it. The website review names the charge.
 - `condition: project_logistics_incomplete`: the run calculates logistics from the project logistics settings.

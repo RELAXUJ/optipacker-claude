@@ -22,11 +22,13 @@ A cost value comes from one of three levels. The answer names the level of each 
 2. Organization: a default of the organization. It applies to each project without its own value.
 3. System: a default of OptiPacker.
 
+A cell of the comparison can also have the level `analysis`. Then it reads values of the saved ROI analysis and no cost default. The member changes such a value in the ROI inputs on the website.
+
 A value with the level `missing` has no source. Its cost stays open. It is not zero. Never fill a missing value yourself. Ask the member for the value and its source.
 
 ## Steps
 
-1. Read the comparison. Call `get_oneway_comparison` with `projectId`. Pick the returnable concept from `concepts` with `configId`. If `comparison.status` is `no_reference`, the concept has no one-way reference yet.
+1. Read the comparison. Call `get_oneway_comparison` with `projectId`. Pick the returnable concept from `concepts` with `configId`. If `comparison.status` is `no_reference`, the concept has no one-way reference yet. If it is `no_programme`, the project has no production volumes. Ask the member for the parts for each year.
 2. Find a reference. Call `get_oneway_suggestions` with the concept. Show each set to the member: the tray, the carton, the pallet and their approved prices. If no set fits, or the member prefers, ask the member for the tray, the carton and the trays per carton.
 3. Check fit. Call `save_oneway_reference` with `dryRun: true` and `forConfigId` set to the returnable concept. Tell the member the parts per container of the answer. A dry run writes nothing.
    - Set `trayMaterialClass` to `plastic`, `cardboard` or `other`. For a tray of a suggested set, use `plastic` for the kind `tray_thermoformed` and `cardboard` for `tray_carton`. For another tray, ask the member.
@@ -76,6 +78,8 @@ Each open cell lists its fix targets in `fix`. Use the tool of the target kind:
 3. Save with the same input and no `dryRun` only after the member confirms.
 
 A part value is a project value only. The organization level refuses it with `invalid_request`.
+
+The keys `washCostPerWash` and `washIntervalTrips` also set the washing cost of each new proposal. Read [cost-gaps.md](cost-gaps.md), section "The washing cost of a container".
 
 ## Price approval
 
