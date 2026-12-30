@@ -1,6 +1,6 @@
 # One-way comparison workflow
 
-Use this flow when the member asks whether returnable packaging pays off against single-use packaging. The comparison puts a returnable concept of a project beside a one-way reference: a single-use tray in a single-use carton, on an optional one-way pallet. The tools store the same records as the website.
+Use this flow when the member asks whether returnable packaging pays off against single-use packaging. The comparison puts a returnable concept of a project beside a one-way reference: a single-use carton with a tray, dividers, layers or loose parts, on an optional one-way pallet. The tools store the same records as the website.
 
 ## Consent, roles and the switch
 
@@ -29,8 +29,11 @@ A value with the level `missing` has no source. Its cost stays open. It is not z
 ## Steps
 
 1. Read the comparison. Call `get_oneway_comparison` with `projectId`. Pick the returnable concept from `concepts` with `configId`. If `comparison.status` is `no_reference`, the concept has no one-way reference yet. If it is `no_programme`, the project has no production volumes. Ask the member for the parts for each year.
-2. Find a reference. Call `get_oneway_suggestions` with the concept. Show each set to the member: the tray, the carton, the pallet and their approved prices. If no set fits, or the member prefers, ask the member for the tray, the carton and the trays per carton.
+2. Find a reference. Call `get_oneway_suggestions` with the concept. Show each set to the member: the tray, the carton, the pallet and their approved prices. If no set fits, or the member prefers, ask the member for the carton and its content. For a tray, also ask for the trays per carton.
 3. Check fit. Call `save_oneway_reference` with `dryRun: true` and `forConfigId` set to the returnable concept. Tell the member the parts per container of the answer. A dry run writes nothing.
+   - Set `content` to `tray`, `dividers`, `layers` or `loose`. Only `tray` takes `tray` and `traysPerContainer`. For the other kinds the server calculates the parts of one carton. Send `partsPerCarton` only if the member gives a count.
+   - For dividers and layer pads, send `inputs.consumables` with the kinds `divider` and `layer_pad` and the basis `container`. Ask the member for the price and the mass.
+   - Send `containersPerPallet`, `packingTimeSecondsPerContainer` and `unpackingTimeSecondsPerContainer` only if the member gives them with a source.
    - Set `trayMaterialClass` to `plastic`, `cardboard` or `other`. For a tray of a suggested set, use `plastic` for the kind `tray_thermoformed` and `cardboard` for `tray_carton`. For another tray, ask the member.
    - For a liner bag, ask the member for the mass of one bag. Send it as `massG` with `materialClass: "plastic"`.
    - Without these values, the disposal cost of the tray or of the liner bag stays open.
@@ -49,6 +52,8 @@ A value with the level `missing` has no source. Its cost stays open. It is not z
 - OW-R6: if the two concepts protect the part at different levels, the answer holds the notice "Different protection level". Then each concept needs its own source for its damage rate.
 
 Tell the member the notice of OW-R6 when the answer holds it.
+
+`damageBasis` `estimate` means that a damage rate is a system default. Then no amount of the answer holds the damage. Tell the member that damaged parts are not in the amounts, and ask for the rates. `systemDamage` gives the suggested rate and the cost of 1 % damaged parts.
 
 ## Fix targets
 
@@ -70,6 +75,26 @@ Each open cell lists its fix targets in `fix`. Use the tool of the target kind:
 1. Call `preview_oneway_what_if` with the values that the member wants to test. The preview changes no stored value. A preview cell has the level `preview`.
 2. Show the changed figures. Read `applyTargets` to see which keys the project and the organization can store.
 3. Apply only after the member asks. "Apply to project" is `set_project_cost_values` with `applyWhatIf`. "Apply to organization" is `set_organization_cost_defaults` with `applyWhatIf`, after a dry run and a confirmation.
+
+The call needs at least one value in `costDefaults`, `reference`, `concept` or `trial`.
+
+- `reference` is the one-way reference, and `concept` is the returnable concept. Each takes `packingSecondsPerContainer`, above 0 and at most 86,400.
+- `trial` replaces a stored input for this call only:
+
+| `trial` field | Value | Use |
+|---|---|---|
+| `freightPerKm` | `{ amount, currency }` | A project with a rate for each km. |
+| `freightPricePercent` | Above 0, at most 1,000. 100 keeps the entered prices. | A project with each other freight price: for one trip, for each pallet place, by weight or by loading metre. |
+| `dispatchesPerYear` | A whole number from 1 | The minimum dispatches in a year. |
+| `partsPerYear` | A whole number from 1 | The parts of the highest year. Each other year keeps its share. |
+| `onewayBoxPrice` | `{ amount, currency }` | The price of one box. It needs a one-way reference. |
+| `partsPerOnewayBox` | A whole number from 1 | The parts in one box. It needs a one-way reference. |
+
+- Send an amount in the currency that the member gives, with a lowercase code, for example `{ "amount": 1.8, "currency": "eur" }`. Do not convert it.
+- Send `freightPerKm` or `freightPricePercent`, as the project prices its freight. The call refuses the other field.
+- A refused trial value gives `invalid_request` with its `field`, for example `trial.onewayBoxPrice`. An amount in a currency without a rate gives the same code. Follow `nextStep`.
+- `trialFacts` gives the stored inputs. An amount is in `valueUsd`, and each other input is in `value`. `waiting` means that the box price waits for approval.
+- `applyTargets` names cost defaults only. No tool stores a trial value or a packing time from the preview.
 
 ## Organization defaults
 

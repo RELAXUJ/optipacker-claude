@@ -1,6 +1,6 @@
 ---
 name: optipacker
-description: Use connected OptiPacker MCP tools to import parts, test how many parts fit a container, save a fit as a packaging configuration, compare packing alternatives and ROI, explore what-if scenarios, show packing and financial images, and save a chosen financial scenario. The tools also create draft projects, set production programmes, test cost ranges, compare packaging concepts, compare returnable packaging with one-way packaging, plan shipments of kits into shippers and adopt a recommended option inside the decision policy.
+description: Use connected OptiPacker MCP tools to import parts, test how many parts fit a container, save a fit as a packaging configuration, compare packing alternatives and ROI, explore what-if scenarios, show packing and financial images, and save a chosen financial scenario. The tools also create draft projects, set production programmes, test cost ranges, compare packaging concepts, compare returnable packaging with one-way packaging, give the insert design data of a packing to a CAD tool, plan shipments of kits into shippers and adopt a recommended option inside the decision policy.
 ---
 
 Use the connected OptiPacker server's advertised tools and input schemas. Tool availability depends on the deployed server, the member's organization role and consent scopes. An absent tool needs a connector upgrade or website handoff. Installing this skill grants no account access.
@@ -9,9 +9,9 @@ For unattended work or questions about changed sources, read [references/unatten
 
 ## Check the skill and connector versions
 
-This is skill version 0.18.2.
+This is skill version 0.18.3.
 
-1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.18.2"`.
+1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.18.3"`.
 2. Read `connector.skill.status` in the answer. If the answer has no `connector` block, the server is older. Skip the check.
 3. If the status is `update_available` or `not_reported`, tell the user once that skill version `latestVersion` exists. Then continue with the request.
 4. In Claude Code with a shell tool, offer to run the two commands of `updateSteps.claudeCode`. Run them only after the user agrees. Then ask the user to run `/reload-plugins`.
@@ -44,11 +44,13 @@ Call `create_project` with `name` (2 to 100 characters), an optional `descriptio
 
 A retry with the same key and the same input returns the same project with `created` false. The same key with another input gives `idempotency_conflict`. Use a new key for each new project.
 
-Ask the member for the programme before you call `set_production_profile`. The call replaces the stored programme and the productive days. Pass `projectId`, `peakAnnualVolume`, `startYear`, `years` and `productiveDaysPerYear`. `peakAnnualVolume` is a whole number from 1 to 1,000,000,000. `startYear` is a year from 2020 to 2100. `productiveDaysPerYear` is a whole number from 1 to 366. `years` holds 1 to 30 rows for consecutive years from `startYear`. Each row holds `year` and either `percentOfPeak` (0 to 100) or `fixedParts` (a whole number from 0 to 1,000,000,000).
+Ask the member for the programme before you call `set_production_profile`. The call replaces the stored programme and the productive days. Pass `projectId`, `peakAnnualVolume`, `startYear`, `years` and `productiveDaysPerYear`. `peakAnnualVolume` is a whole number from 1 to 1,000,000,000. `startYear` is a year from 2020 to 2100. `productiveDaysPerYear` is a whole number from 1 to 366. `years` holds 1 to 30 rows for consecutive years from `startYear`. Each row holds `year` and either `percentOfPeak` (0 to 100) or `fixedParts` (a whole number from 0 to 1,000,000,000). Pass `startMonth` (1 to 12) if production starts within `startYear`. The parts of that year are the parts of these months.
 
 The server refuses a part count that is not a whole number or that is above 1,000,000,000. It also refuses more than 30 rows and a row out of year order. A value outside a bound of the website form, such as a start year of 2019, gives `invalid_request` with its `field`. A project with more than 100 ROI analyses, a demand plan or a forecast order gives `invalid_request` with the `field` `projectId`. Then tell the member to set the programme on the Production tab of the project settings on the website.
 
 A change marks each ROI analysis of the project in the organization as stale, as a website save does. The same programme again changes nothing and returns `changed` false. Tell the member the SOP year (`sopYear`) and the EOP year (`eopYear`) of the answer. The first year row is the SOP year. The last year row is the EOP year. Neither tool uses an allowance run.
+
+The request text, the target cost for each part, the floor thickness of a divider and a new weight of a saved part are website inputs. No tool takes them.
 
 ## Find and recommend containers
 
@@ -135,7 +137,7 @@ Read [references/roi-workflow.md](references/roi-workflow.md) for inputs, what-i
 
 Show investment, programme cost, average annual net cashflow, ROI, break-even and unavailable metrics with their units and period. The internal annualSavings field means average annual net cashflow. It does not establish savings against existing packing. Explain different demand profiles, programme periods, cost coverage and sources before comparing figures. Do not rank incomparable scenarios as a common winner.
 
-If a scenario is unavailable, name its `missingCosts` and follow its `nextStep`. If `assumptions.incomeBasis` is `calculated_recovery_charge`, the return metrics are `null`. Ask the member for a packaging budget or `whatIf.incomePerPartLifetime` in USD before you show ROI, IRR or break-even.
+If a scenario is unavailable, name its `missingCosts` and follow its `nextStep`. If `assumptions.incomeBasis` is `calculated_recovery_charge`, the return metrics are `null`. Ask the member for a packaging budget or `whatIf.incomePerPartLifetime` in USD before you show the return on cost or the break-even.
 
 No separate financial-only organization role exists in the current app. Financial tools require `roi:read` consent and current access to the source project. Saving also requires `roi:write` and project write access. If a financial tool is absent, explain the required consent and offer the website review. Do not request unrelated asset-write permissions.
 
@@ -187,7 +189,7 @@ The concept tools are `set_concept_planning`, `save_packaging_concept`, `save_co
 6. Each amount of an answer is in USD. Tell the member so. The website shows the currency of the organization.
 7. After the last analysis, call `set_concept_comparison`, then `get_concept_comparison`. If the member asks for a report, call `create_report` with kind `concept`.
 8. `create_container` needs the organization administrator role. If the tool is absent, ask an administrator to create the carrier, or use a library container with `carrier` from `list_containers`.
-9. `set_concept_planning` needs the scope `projects:write`. If the tool is absent, ask the member to connect again with `projects:write` ticked, or to enter the planning data on the website.
+9. `set_concept_planning` needs the scope `projects:write`. If the tool is absent, ask the member to connect again with `projects:write` ticked, or to enter the planning data on the website. For a freight price or the dispatches of the project, send `dryRun: true` first and show the texts to the member. The key `freightPrice` also needs `concepts:write`.
 10. A lid needs a price or the mark that the pallet price includes it (`priceIncludedIn: 'pallet'`). Ask the member which one applies.
 11. If a save answers `replacement_review_required`, give `reviewUrl` to the member. Do not try the save again with other inputs.
 
@@ -205,6 +207,11 @@ The reads are `get_cost_defaults`, `get_oneway_comparison`, `get_oneway_suggesti
 4. Preview a What If value with `preview_oneway_what_if`. Apply it only after the member asks.
 5. Call `set_organization_cost_defaults` with `dryRun: true` first. Tell the member the affected projects, and save only after a confirmation.
 6. Approve a price only after the member says yes to the shown amount, currency, source and first day. Never enter a price.
+
+## Hand an insert design to a CAD tool
+
+- Tool: `get_cad_brief` gives the insert design data of a saved packing. It needs `projects:read`.
+- Workflow: when the member asks for an insert in CAD, read [references/cad-handover.md](references/cad-handover.md) before the call. OptiPacker prepares the design data, and the insert is modelled in a CAD system.
 
 ## Shipment planning
 

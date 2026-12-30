@@ -19,3 +19,13 @@ For parts that must not touch, request a physical protective design. Air gaps al
 `overrides.protectedTrays[].replacementRate` records the supplied tray's annual replacement fraction for the packing run. To preview a later replacement-rate change without another packing run, use ROI `whatIf.returnableSystemCosts.bomReplacementRates` with `materialId` from `assumptions.materials[]`. Unknown IDs and single-use material fractions other than 1 are rejected. The global ROI replacement rate preserves inserts and trays. See [roi-workflow.md](roi-workflow.md).
 
 `costScope` marks categories not applicable with the member's reason. It takes no amounts. Costs with no known value or justified exclusion stay unknown. A website draft is local form state; a later MCP preparation does not import that state. For an unsupported input finish the custom comparison on the website.
+
+## The transport of each option
+
+A run plans the transport of each option when the project holds the inputs. The order uses the cash cost and the cost of the parts in stock.
+
+- Read `transportPlan` of the `prepare_proposal` answer. If `missingInputs` has an entry, give `nextStep` to the member before the run. Do not enter a value that the member did not state.
+- After the run, read `transport` of each option in `get_proposal`. It gives the dispatches, the vehicle, `todayCost`, `planCost` and `stockCost`.
+- Name the 2 parts of `saving` separately. `packing` is the saving of the option. `transport` belongs to the packing of today and is the same for each option.
+- If an amount is absent, say that it is open. Never show it as 0.
+- If `adopt_proposal_option` refuses with `transport_stable`, the transport plan can decide the choice. Give `reviewUrl` to the member.

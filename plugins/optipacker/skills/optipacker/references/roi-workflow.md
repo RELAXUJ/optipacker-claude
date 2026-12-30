@@ -22,17 +22,32 @@ For replacement changes, read `assumptions.materials[]` and copy the intended ro
 
 The global `whatIf.returnableSystemCosts.replacementRate` changes non-insert BOM rows, such as containers and pallets. It preserves insert and protective tray rates. Use a per-material override to change an insert or tray, or to change just one container or pallet. Keep all other rows unchanged unless the member requested a wider change.
 
+To price the freight for each pallet place, set `whatIf.logisticsDefaults.freightPriceBasis` to `pallet_place`. `freightPlacePrices` beside it holds 1 to 6 rows `{ fromPlaces, pricePerPlace }`, with each price in USD. The first row starts at place 1, and each row starts higher. No what-if field sets such prices for the return leg. For a concept, `save_concept_analysis` takes them in `returnLeg.returnPlacePrices`, with `prices` and `source`. It also needs `returnLeg.emptiesCarrier`.
+
+`assumptions.logistics` holds the distance, the freight price, the dispatches and the loading units on a full vehicle. Show the member `freightPrice.text` and `dispatches.text`. `freightPrice.whatIf` names the field that changes the price:
+
+- `freightPricePercent`: send `whatIf.freightPricePercent`, above 0 and at most 1,000. 100 is the entered price. For another trip price, send the new amount divided by `freightPrice.entered.amount`, times 100. The new amount has the currency of `freightPrice.entered`.
+- `logisticsDefaults`: send `whatIf.logisticsDefaults` with the price in USD.
+
+A What If changes no project. If the member wants to store a freight price or the dispatches in the project, call `set_concept_planning`. Read [concept-workflow.md](concept-workflow.md), section "Freight price and dispatches".
+
+For another longest gap, send `scheduledShipmentsPerYear`: the productive days divided by the gap, rounded up.
+
+If trucks leave less often than the days at a site, the containers wait. The result then uses fewer loops in a year and more containers. Tell the member when a lower number of dispatches causes this. The ROI inputs on the website show a check for it.
+
 Packing capacity is not a financial what-if field. Select another evaluated packing candidate for a layout change. Re-run packing only when the geometry, clearances, rotations or container scope changes.
 
-The returned average annual net cashflow, ROI, investment and break-even belong to the stated programme and cost coverage. They are not automatically savings against current packing. A preview does not apply assumptions to the project.
+The returned average annual net cashflow, return on cost, investment and break-even belong to the stated programme and cost coverage. They are not automatically savings against current packing. A preview does not apply assumptions to the project.
 
-`cumulativeReturnRoi` is a decimal ratio: `0.25` means 25%. `combinedRoiPercent` and `irrPercent` are already percentages. Use `cashflowGranularity` for the period labels.
+`metrics.returnOnCost` is the profit or loss of the programme divided by all its costs, as a fraction: `0.25` means 25%. Call it the return on cost. Use `cashflowGranularity` for the period labels.
 
 ## Unavailable scenarios and missing income
 
 If a proposal scenario has `status: "unavailable"` and `missingCosts`, name each entry to the member. Each entry gives the `category`, the `label`, the `item` (container, insert or pallet) and the `itemName` of the BOM row. A logistics entry can list `logisticsInputGaps`. Follow `nextStep`: ask the member for each value or for an exclusion with a reason. Then call `prepare_proposal` for a new run. Put exclusions in `costScope` and amounts in `overrides.costOptions`. Do not invent a cost.
 
-If `assumptions.incomeBasis` is `calculated_recovery_charge`, the scenario has no income input. Income then only recovers cost. Net cashflow, ROI, NPV, IRR and break-even are `null`, and `metrics.returnMetricsReason` gives the reason. Show the programme cost, the investment and the cost per delivered part. Ask the member for a packaging budget or an income per part in USD. Then calculate a what-if with `whatIf.incomePerPartLifetime`. With `fixed_charge`, the return metrics are calculated.
+If the reason of a `configuration` scenario says that the container record does not say if the container is returnable, do the step of `container_use_not_recorded` in [cost-gaps.md](cost-gaps.md). Then compare again.
+
+If `assumptions.incomeBasis` is `calculated_recovery_charge`, the scenario has no income input. Income then only recovers cost. The average annual net cashflow, the return on cost, the NPV and the break-even are `null`, and `metrics.returnMetricsReason` gives the reason. Show the programme cost, the investment and the cost per delivered part. Ask the member for a packaging budget or an income per part in USD. Then calculate a what-if with `whatIf.incomePerPartLifetime`. With `fixed_charge`, the return metrics are calculated.
 
 ## Images in chat
 
