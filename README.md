@@ -32,6 +32,7 @@ The connector runs on the OptiPacker server, so it needs no update. Claude tells
 ## Requests to try
 
 - “Which returnable containers can I use for this project? Show internal dimensions, payload limits and prices.”
+- “Save this STEP file in my selected project. The measured part weight is 120 g.”
 - “Save this STL in my selected project. The source units are mm and the measured part weight is 120 g.”
 - “How many of this part fit in this carton? Parts may touch the walls and each other. Save the best fit and make a report.”
 - “Recommend a returnable container for this part, run the packing comparison, and explain why.”
@@ -45,7 +46,7 @@ The connector runs on the OptiPacker server, so it needs no update. Claude tells
 
 Claude recommends catalogue containers first. Custom container creation requires an organization administrator and supplied engineering facts. It creates a container record for packing, not a manufactured design. The connector lists accessible definitions; it does not track physical stock counts.
 
-STL transfer needs file/code tools and HTTPS access to the signed storage URL. Before saving, Claude asks for source units and measured part weight, shows material options, and requires a material and cost choice. Enter a part price or explicitly accept the shown raw-material estimate, which excludes manufacturing. Completion prepares the retained mesh for the website viewer and packing. The current limit is 4 MiB. The import removes exact duplicate faces. A mesh that fails the closed-geometry check is still saved, but column stacking is not available for it.
+STL and STEP transfer needs file/code tools and HTTPS access to the signed storage URL. Before saving, Claude asks for the measured part weight, and for the source units of an STL file. It shows material options, and requires a material and cost choice. Enter a part price or explicitly accept the shown raw-material estimate, which excludes manufacturing. Completion prepares the retained mesh for the website viewer and packing. The limit is 4 MiB for an STL file and 16 MiB for a STEP file. The server converts a STEP file to an STL mesh in millimetres and keeps the mesh. The import removes exact duplicate faces. A mesh that fails the closed-geometry check is still saved, but column stacking is not available for it.
 
 A fit test gives the count of one part in one container with no programme, cost scope, engineering check or proposal run. Saving a fit as a packaging configuration needs the optional `configurations:write` consent. Claude asks you before a save replaces the active configuration of the project.
 

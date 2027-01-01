@@ -8,18 +8,21 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-MAX_BYTES = 4 * 1024 * 1024
+STEP_LIMIT_MIB = 16
+LIMITS_MIB = {".stl": 4, ".stp": STEP_LIMIT_MIB, ".step": STEP_LIMIT_MIB}
 STORAGE_HOSTS = {"storage.googleapis.com", "firebasestorage.googleapis.com"}
 
 
 def attachment(path):
     source = Path(path)
-    if source.suffix.lower() != ".stl":
-        raise ValueError("Choose an STL attachment.")
-    if not 0 < source.stat().st_size <= MAX_BYTES:
-        raise ValueError("The attachment exceeds the 4 MiB import limit or is empty.")
+    limit_mib = LIMITS_MIB.get(source.suffix.lower())
+    if limit_mib is None:
+        raise ValueError("Choose an STL or STEP attachment (.stl, .stp or .step).")
+    max_bytes = limit_mib * 1024 * 1024
+    if not 0 < source.stat().st_size <= max_bytes:
+        raise ValueError(f"The attachment exceeds the {limit_mib} MiB import limit or is empty.")
     data = source.read_bytes()
-    if not 0 < len(data) <= MAX_BYTES:
+    if not 0 < len(data) <= max_bytes:
         raise ValueError("The attachment changed while it was being read.")
     return data
 
@@ -88,7 +91,7 @@ def main():
         result = inspect(args.file) if args.command == "inspect" else upload(args.file, args.ticket)
         print(json.dumps(result))
     except (OSError, ValueError, TypeError, KeyError):
-        print("The STL operation failed. Check the attachment and ticket; try completion after an uncertain transfer.", file=sys.stderr)
+        print("The upload operation failed. Check the attachment and ticket; try completion after an uncertain transfer.", file=sys.stderr)
         return 1
     return 0
 

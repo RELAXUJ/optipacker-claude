@@ -30,6 +30,25 @@ class UploadTest(unittest.TestCase):
         self.assertEqual(request.data, self.file.read_bytes())
         self.assertEqual(request.method, "PUT")
 
+    def test_takes_step_attachments_with_their_own_limit(self):
+        for name in ("part.step", "part.stp", "PART.STEP"):
+            source = Path(self.directory.name) / name
+            source.write_bytes(b"ISO-10303-21;\n" + b" " * (5 * 1024 * 1024))
+            with self.subTest(name=name):
+                self.assertEqual(module.inspect(source)["originalFileName"], name)
+        source.write_bytes(b" " * (16 * 1024 * 1024 + 1))
+        with self.assertRaisesRegex(ValueError, "16 MiB"):
+            module.inspect(source)
+
+    def test_refuses_a_large_stl_and_other_file_types(self):
+        self.file.write_bytes(b" " * (4 * 1024 * 1024 + 1))
+        with self.assertRaisesRegex(ValueError, "4 MiB"):
+            module.inspect(self.file)
+        other = Path(self.directory.name) / "part.iges"
+        other.write_bytes(b"data")
+        with self.assertRaisesRegex(ValueError, "STL or STEP"):
+            module.inspect(other)
+
     def test_refuses_foreign_hosts_http_credentials_and_changed_file(self):
         for url in ("https://attacker.example/", "http://storage.googleapis.com/",
                     "https://storage.googleapis.com.attacker.example/", "https://user@storage.googleapis.com/"):

@@ -9,9 +9,9 @@ For unattended work or questions about changed sources, read [references/unatten
 
 ## Check the skill and connector versions
 
-This is skill version 0.18.3.
+This is skill version 0.19.0.
 
-1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.18.3"`.
+1. On the first `get_project_context` call of a conversation, pass `skillVersion: "0.19.0"`.
 2. Read `connector.skill.status` in the answer. If the answer has no `connector` block, the server is older. Skip the check.
 3. If the status is `update_available` or `not_reported`, tell the user once that skill version `latestVersion` exists. Then continue with the request.
 4. In Claude Code with a shell tool, offer to run the two commands of `updateSteps.claudeCode`. Run them only after the user agrees. Then ask the user to run `/reload-plugins`.
@@ -64,15 +64,15 @@ OptiPacker catalogue blisters are not container records, and `list_containers` l
 
 For a requested custom box, read [references/custom-container.md](references/custom-container.md). The member must supply the engineering dimensions and load rating. The tool creates a saved container definition that can be used in a packing run. The same reference covers the price in the source currency, the supplier of the box (`list_suppliers`, `create_supplier`), later changes with `update_container`, and the box image and website link.
 
-## Import an STL attachment
+## Import an STL or STEP attachment
 
-When the member asks to save an attached STL in OptiPacker, read [references/stl-upload.md](references/stl-upload.md). Before saving, require source units, measured part weight, a material chosen from `list_materials`, and a part-cost decision. Offer an entered part price or a displayed raw-material estimate for explicit acceptance. Explain that the estimate excludes manufacturing. Ask for missing choices together; never fill them from a filename or assume zero.
+When the member asks to save an attached STL or STEP file (`.stl`, `.stp`, `.step`) in OptiPacker, read [references/stl-upload.md](references/stl-upload.md). Before saving, require the measured part weight, the source units of an STL file, a material chosen from `list_materials`, and a part-cost decision. Offer an entered part price or a displayed raw-material estimate for explicit acceptance. Explain that the estimate excludes manufacturing. Ask for missing choices together; never fill them from a filename or assume zero.
 
-Use `prepare_stl_upload`, a signed PUT transfer of the unchanged attachment bytes, then `complete_stl_upload`. Completion prepares the retained mesh for the website and packing. Check its mesh status before claiming the part is ready. Use the final returned model ID and revision in preparation. If the answer holds `repair` or `geometryNotice`, tell the member as the reference says.
+Both tools take STL and STEP files. A STEP file holds its unit, so do not ask for it. Use `prepare_stl_upload`, a signed PUT transfer of the unchanged attachment bytes, then `complete_stl_upload`. Completion prepares the retained mesh for the website and packing. Check its mesh status before claiming the part is ready. Use the final returned model ID and revision in preparation. If the answer holds `repair`, `geometryNotice` or `stepConversion.notice`, tell the member as the reference says.
 
 ## Create a part from its size
 
-When the member gives the outer size of a part and has no STL, call `create_box_part`. It saves a solid rectangular part, as the website shape selection does. Ask for length, width and height in mm, the measured weight, a material chosen from `list_materials` and a part-cost decision, as for an STL. Tell the member that packing uses the box, so a tube or a profile is packed as its outer box. Use the returned model ID and revision in preparation. Never invent a size, weight, material or price.
+When the member gives the outer size of a part and has no STL or STEP file, call `create_box_part`. It saves a solid rectangular part, as the website shape selection does. Ask for length, width and height in mm, the measured weight, a material chosen from `list_materials` and a part-cost decision, as for an attached file. Tell the member that packing uses the box, so a tube or a profile is packed as its outer box. Use the returned model ID and revision in preparation. Never invent a size, weight, material or price.
 
 ## Test a fit and save it
 

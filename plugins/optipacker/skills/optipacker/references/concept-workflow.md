@@ -22,7 +22,7 @@ Use this flow to compare packaging concepts of one project. A concept is one pac
 6. Save the cost analysis. Call `save_concept_analysis` with that `configId`. Do this before the packing of the next concept. The next packing save archives the configuration. `save_concept_analysis` then refuses it with `configuration_not_active`.
 7. Do steps 3 to 6 again for each concept.
 8. Set the roles. Call `set_concept_comparison` with the role of each concept and `referenceConfigId`. The roles are `special_load_carrier`, `light_unit`, `light_unit_device` and `other`.
-9. Read the comparison. Call `get_concept_comparison`. Show the columns and the rows. Give `comparisonUrl` to the member.
+9. Read the comparison. Call `get_concept_comparison`. Give the member the headline and each sentence of `answer`. If a cost is open, name it, ask the member for the value and save that analysis again. Then show the columns and the rows. Give `comparisonUrl` to the member. It opens the decision page.
 10. Create the report on request. If the member asks for a report, call `create_report` with kind `concept`.
 
 ## Freight price and dispatches
@@ -45,9 +45,15 @@ Use this flow to compare packaging concepts of one project. A concept is one pac
 
 ## Values that the member gives
 
-Never invent a fill quantity, a price, a tare, a stack factor or cycle days. Ask the member for each value and its source. Pass the source with the value: `source` of a sourced value, `dataSheet` of a fill quantity, `sources` of a carrier, `loop.sources` of the cycle days and `evidence` of a programme cost. If the member does not know an optional value, leave its key out. Tell the member that the comparison then has no value for it.
+Never invent a fill quantity, a price, a tare, a stack factor, cycle days, a lift or the use of an item after the project. Ask the member for each value and its source. Pass the source with the value: `source` of a sourced value, `dataSheet` of a fill quantity, `sources` of a carrier, `loop.sources` of the cycle days and `evidence` of a programme cost. If the member does not know an optional value, leave its key out. Tell the member that the comparison then has no value for it.
 
 - Fill quantity: `source: 'data_sheet'` needs the quantity and the data sheet `id`, `version` and `validFrom` date. `source: 'layout'` needs the levels, the slot pitch and the fixture allowance.
+- Slots across the carrier: if the parts lie side by side across the carrier width, send `slotDirection: 'width'` in the layout. If the part must turn in its slot, send `partOrientation`.
+- Costs of the packaging: ask the member for the washing, the maintenance, the disposal and the one-time cost of the carrier, the pallet and the lid. Send `washCostPerUnit` (one piece, each trip), `maintenanceCostPerUnit` (one piece in one year), `disposalCostPerUnit` (one piece) and `estimatedOneTimeTotal` (one total). A pallet has no wash cost. If the member says that a cost does not apply, send `"does_not_apply"` in its key.
+- Costs of the programme: ask the member for the storage, the switching and the residual value. Send each one as a row of `programmeCosts`. If the member says that a cost does not apply, send one row `{ category, amount: "does_not_apply", evidence }` without `year`. Never send this value without the answer of the member.
+- End of the project: for the carrier, the pallet, the lid and each device, ask the member if the item is made for this part or if the next project can use it. Send `afterProject` (`made_for_part` or `reusable`) with `afterProjectSource`. It changes no cost.
+- Lifts by hand: for each station step, ask the member if a person lifts or carries an object, and the mass of one lift in kg. Send `manualLift`, and `liftMassKg` with its source only for a lift. Send `manualLift: false` only if the member says that the step has no lift.
+- Load unit without a pallet: a `special_load_carrier` container, a container of the category `pallet-box` and a container with a fork entry are a load unit by themselves. The size, the tare and the stack factor come from the container record. Send `truckLoad` only for a value that the member wants to replace.
 - Lid: a lid needs exactly one of `unitPrice` and `priceIncludedIn: 'pallet'`. Ask the member which one applies.
 - Pallet: the load unit names a readable pallet by `palletId`. No tool creates a pallet. If the pallet has no price, send `bom.pallet.unitPrice`.
 - Cycle days: `loop.cycleDays` needs each of the 13 stage keys. Send 0 for a stage without days. Do not send `totalCycleDays`.
@@ -57,10 +63,15 @@ Never invent a fill quantity, a price, a tare, a stack factor or cycle days. Ask
 
 ## Read the answers
 
-- Each amount of an answer is in USD, in a key that ends with `Usd`. Tell the member so. The website shows the currency of the organization, so its figures differ from the USD figures.
+- Each number with an amount is in USD, in a key that ends with `Usd`. If you give such a number to the member, name USD. The website shows the currency of the organization, so its figures differ from the USD figures. `get_concept_comparison` also gives each amount as a text in `answerCurrency`: use that text.
 - A concept check has the status `pass`, `fail` or `confirm`. A `confirm` status is not a pass. Give the member `reviewUrl` of `save_concept_analysis`. A member confirms the check in the "Concept checks" panel of the ROI page of the project.
 - A failed check removes the equipment rows of the concept. `excludedDeviceRows` names them.
 - `analysisState` of a column is `current`, `outdated`, `stale`, `missing` or `unreadable`. Name each state other than `current` to the member. `missing`: no analysis is saved. `unreadable`: an analysis is saved, but the server cannot read it, and the column has no cost. Do not tell the member that the concept has no analysis. If the concept is active, save the analysis again, or ask the member to save it. If the concept is archived, `save_concept_analysis` answers `configuration_not_active`, and its `nextStep` gives the sequence.
+- `openCosts` names the costs without a value. `missingInputs` of `save_concept_analysis` names the input that closes each of them. Ask the member for these values. Then save the analysis again with a new `idempotencyKey`.
+- `lifts` of `save_concept_analysis` gives the lifts and the lifted kg for one production day. If `recorded` is `false`, tell the member that the lifts are not recorded. Do not show 0. If `liftedMassKgPerDay` is absent, ask for the mass of each lift.
+- Give the user the headline and each sentence of `answer`. If `state` is not `complete`, do not call a concept the cheapest: use the words of the headline and name the open costs.
+- `decision` of a column holds the decision values. If a key is absent, tell the member that the value is not known. Do not show 0. `totalBound` says if `totalUsd` is `exact`, `at_least`, `at_most` or a `known_part`. If `bound` of `difference` is `none`, say that the open costs decide the difference.
+- `answerCurrency` is the currency of each money text: `answer`, `texts` of a row, and `totalText`, `difference.text`, `firstYearPurchasesText` and `priceText` of a column. Give the member these texts and name `answerCurrency`. Do not mix them with the USD numbers.
 - Show the figures of the answer as they are. Do not calculate a figure yourself, and do not explain how the server calculates a figure.
 
 ## Refusals
@@ -121,10 +132,12 @@ The analysis of concept A. Send each of the 13 stage keys of `loop.cycleDays`, w
       "customerProduction": "<days>", "customerEmptiesStock": 0, "customerCleaningWashing": 0, "customerSecurityBuffer": 0,
       "transportCustomerToSupplier": "<days>" },
     "sources": { "customerProduction": "<source>" } },
-  "bom": { "carrier": { "unitPrice": { "amount": "<rack price>", "currency": "<currency>" } } },
-  "truckLoad": { "floorPositions": { "value": "<floor positions>", "source": "<source>" },
-    "stackInTruck": { "value": "<levels>", "source": "<source>" }, "unitTareG": { "value": "<tare in g>", "source": "<source>" } } }
+  "bom": { "carrier": { "unitPrice": { "amount": "<rack price>", "currency": "<currency>" },
+    "washCostPerUnit": { "amount": "<cost of one wash>", "currency": "<currency>" }, "maintenanceCostPerUnit": { "amount": "<cost a year>", "currency": "<currency>" },
+    "disposalCostPerUnit": { "amount": "<cost of one rack>", "currency": "<currency>" }, "estimatedOneTimeTotal": { "amount": "<total>", "currency": "<currency>" } } } }
 ```
+
+The server takes the size, the tare and the stack factor of the rack from the container record. If the member gives other values for the truck, add `truckLoad` as in concept B.
 
 The EPP box of concepts B and C uses `create_container` with `carrier` `{ "carrierClass": "epp" }` and no `containerType`. Ask the member for the data sheet of the box quantity. In this example the price of the unit includes the lid.
 
@@ -165,4 +178,4 @@ The roles and the reference:
     { "configId": "<configId of C>", "role": "light_unit_device" }] }
 ```
 
-Then call `get_concept_comparison`. The website comparison page shows the same three columns in the currency of the organization.
+Then call `get_concept_comparison`. The decision page shows the same three concepts in the currency of the organization.
